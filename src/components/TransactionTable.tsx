@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { formatDate, formatPct, formatQty, formatUsd, isBuyType, isSaleType } from "@/lib/format";
 
 export type TxRow = {
@@ -51,6 +54,8 @@ export function TransactionTable({
   rows: TxRow[];
   empty?: string;
 }) {
+  const router = useRouter();
+
   if (!rows.length) {
     return (
       <div className="panel p-8 text-center text-[var(--text-muted)] text-sm">
@@ -80,14 +85,29 @@ export function TransactionTable({
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.id}>
-              <td className="tabular muted">{formatDate(r.filingDate)}</td>
-              <td className="tabular">{formatDate(r.tradeDate)}</td>
+            <tr
+              key={r.id}
+              className="cursor-pointer"
+              onClick={(e) => {
+                const t = e.target as HTMLElement;
+                if (t.closest("a")) return;
+                router.push(`/transaction/${r.id}`);
+              }}
+            >
+              <td className="tabular muted">
+                <Link href={`/transaction/${r.id}`} className="hover:text-[var(--accent)]">
+                  {formatDate(r.filingDate)}
+                </Link>
+              </td>
+              <td className="tabular">
+                <Link href={`/transaction/${r.id}`}>{formatDate(r.tradeDate)}</Link>
+              </td>
               <td className="tabular muted">{r.filingDelayDays}d</td>
               <td>
                 <Link
                   href={`/company/${r.ticker}`}
                   className="text-[var(--accent)] hover:underline font-medium"
+                  onClick={(e) => e.stopPropagation()}
                 >
                   {r.ticker}
                 </Link>
@@ -96,6 +116,7 @@ export function TransactionTable({
                 <Link
                   href={`/insider/${r.insider.id}`}
                   className="hover:text-[var(--accent)]"
+                  onClick={(e) => e.stopPropagation()}
                 >
                   {r.insider.canonicalName}
                 </Link>
