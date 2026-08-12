@@ -5,6 +5,7 @@ import { TransactionTable } from "@/components/TransactionTable";
 import { WatchButton } from "@/components/WatchButton";
 import { formatDate, formatQty, formatUsd } from "@/lib/format";
 import { clusterBuys } from "@/lib/queries";
+import { companySentiment } from "@/lib/analytics";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +47,7 @@ export default async function CompanyPage({
   }
 
   const clusters = (await clusterBuys(7, 50)).filter((c) => c.ticker === ticker);
+  const sentiment = await companySentiment(ticker, 90);
 
   return (
     <div className="fade-up">
@@ -70,6 +72,66 @@ export default async function CompanyPage({
           rules={{ minBuyValue: 50000 }}
         />
       </div>
+
+      <section className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-8">
+        <div className="panel p-3">
+          <div className="label">90d sentiment</div>
+          <div
+            className={`tabular text-lg ${
+              sentiment.score >= 0 ? "buy" : "sell"
+            }`}
+          >
+            {sentiment.score >= 0 ? "+" : ""}
+            {sentiment.score.toFixed(0)}
+          </div>
+          <div className="text-[10px] muted">net / total $ flow</div>
+        </div>
+        <div className="panel p-3">
+          <div className="label">90d buys</div>
+          <div className="tabular buy text-lg">
+            {formatUsd(sentiment.buyValue, true)}
+          </div>
+          <div className="text-[10px] muted">
+            {sentiment.buyCount} txs · {sentiment.uniqueBuyers} buyers
+          </div>
+        </div>
+        <div className="panel p-3">
+          <div className="label">90d sales</div>
+          <div className="tabular sell text-lg">
+            {formatUsd(sentiment.sellValue, true)}
+          </div>
+          <div className="text-[10px] muted">
+            {sentiment.sellCount} txs · {sentiment.uniqueSellers} sellers
+          </div>
+        </div>
+        <div className="panel p-3">
+          <div className="label">90d net</div>
+          <div
+            className={`tabular text-lg ${
+              sentiment.netValue >= 0 ? "buy" : "sell"
+            }`}
+          >
+            {formatUsd(sentiment.netValue, true)}
+          </div>
+        </div>
+        <div className="panel p-3">
+          <div className="label">Quick screens</div>
+          <div className="flex flex-col gap-1 mt-1">
+            <Link
+              href={`/screener?tickers=${ticker}&types=P&noDeriv=1`}
+              className="text-xs text-[var(--accent)]"
+            >
+              Buys only →
+            </Link>
+            <Link
+              href={`/screener?tickers=${ticker}&types=S&noDeriv=1`}
+              className="text-xs text-[var(--accent)]"
+            >
+              Sales only →
+            </Link>
+          </div>
+        </div>
+      </section>
 
       <section className="mb-8">
         <h2 className="text-sm font-semibold mb-2">Insiders</h2>

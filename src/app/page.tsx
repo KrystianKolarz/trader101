@@ -9,6 +9,8 @@ import { prisma } from "@/lib/db";
 import { TransactionTable } from "@/components/TransactionTable";
 import { SyncButton } from "@/components/SyncButton";
 import { formatDate, formatUsd } from "@/lib/format";
+import { POPULAR_SCREENS } from "@/lib/popular-screens";
+import { marketOverview, unusualTrades } from "@/lib/analytics";
 
 export const dynamic = "force-dynamic";
 
@@ -40,18 +42,21 @@ function Section({
 }
 
 export default async function DashboardPage() {
-  const [buys, clusters, sales, pennies, lastSync, counts] = await Promise.all([
-    latestBuys(25),
-    clusterBuys(7, 12),
-    largeSales(25),
-    pennyStockBuys(12),
-    prisma.syncRun.findFirst({ orderBy: { startedAt: "desc" } }),
-    Promise.all([
-      prisma.transaction.count(),
-      prisma.insider.count(),
-      prisma.filing.count(),
-    ]),
-  ]);
+  const [buys, clusters, sales, pennies, lastSync, counts, overview, unusual] =
+    await Promise.all([
+      latestBuys(25),
+      clusterBuys(7, 12),
+      largeSales(25),
+      pennyStockBuys(12),
+      prisma.syncRun.findFirst({ orderBy: { startedAt: "desc" } }),
+      Promise.all([
+        prisma.transaction.count(),
+        prisma.insider.count(),
+        prisma.filing.count(),
+      ]),
+      marketOverview(30),
+      unusualTrades(8),
+    ]);
 
   const empty = counts[0] === 0;
 
@@ -78,6 +83,55 @@ export default async function DashboardPage() {
         </div>
       </div>
 
+      {!empty && (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6 fade-up">
+          <div className="panel p-3">
+            <div className="label">30d net flow</div>
+            <div
+              className={`tabular text-lg ${
+                overview.netValue >= 0 ? "buy" : "sell"
+              }`}
+            >
+              {formatUsd(overview.netValue, true)}
+            </div>
+          </div>
+          <div className="panel p-3">
+            <div className="label">30d buys</div>
+            <div className="tabular buy text-lg">
+              {formatUsd(overview.buyValue, true)}
+            </div>
+          </div>
+          <div className="panel p-3">
+            <div className="label">30d sales</div>
+            <div className="tabular sell text-lg">
+              {formatUsd(overview.sellValue, true)}
+            </div>
+          </div>
+          <div className="panel p-3 flex flex-col justify-center gap-1">
+            <Link href="/analytics" className="text-xs text-[var(--accent)]">
+              Analytics hub →
+            </Link>
+            <Link href="/leaderboards" className="text-xs text-[var(--accent)]">
+              Leaderboards →
+            </Link>
+            <Link href="/unusual" className="text-xs text-[var(--accent)]">
+              Unusual trades →
+            </Link>
+          </div>
+        </div>
+      )}
+
+      <section className="mb-6 fade-up">
+        <h2 className="text-sm font-semibold mb-2">Popular screens</h2>
+        <div className="flex flex-wrap gap-2">
+          {POPULAR_SCREENS.slice(0, 8).map((s) => (
+            <Link key={s.id} href={s.href} className="btn text-xs">
+              {s.name}
+            </Link>
+          ))}
+        </div>
+      </section>
+
       {empty && (
         <div className="panel p-8 mb-8 text-center fade-up">
           <p className="text-[var(--text-muted)] mb-4">
@@ -89,6 +143,56 @@ export default async function DashboardPage() {
             Or locally: <code className="tabular">npm run sync</code>
           </p>
         </div>
+      )}
+
+      {!!unusual.length && (
+        <Section
+          title="Unusual activity"
+          subtitle="Large $, high ΔOwn, C-level buys, fast/late filers"
+          action={
+            <Link href="/unusual" className="text-xs text-[var(--accent)]">
+              All unusual →
+            </Link>
+          }
+        >
+          <div className="panel overflow-auto">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Score</th>
+                  <th>Ticker</th>
+                  <th>Insider</th>
+                  <th>Signals</th>
+                  <th className="text-right">Value</th>
+                </tr>
+              </thead>
+              <tbody>
+                {unusual.map((u) => (
+                  <tr key={u.id}>
+                    <td className="tabular">{u.unusualScore}</td>
+                    <td>
+                      <Link
+                        href={`/transaction/${u.id}`}
+                        className="text-[var(--accent)] font-medium"
+                      >
+                        {u.ticker}
+                      </Link>
+                    </td>
+                    <td className="text-xs">{u.insider.canonicalName}</td>
+                    <td className="text-xs muted">{u.reasons.join(" · ")}</td>
+                    <td
+                      className={`tabular text-right ${
+                        u.tradeType === "P" ? "buy" : "sell"
+                      }`}
+                    >
+                      {formatUsd(u.value, true)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Section>
       )}
 
       <Section

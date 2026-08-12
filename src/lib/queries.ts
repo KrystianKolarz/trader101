@@ -44,9 +44,14 @@ export function buildTransactionWhere(f: ScreenerFilters): Prisma.TransactionWhe
     where.tradeType = { in: f.tradeTypes };
   }
   if (f.title) {
+    const titles = f.title.split(",").map((t) => t.trim()).filter(Boolean);
     where.insider = {
       ...(where.insider as object),
-      roles: { some: { title: { contains: f.title } } },
+      roles: {
+        some: {
+          OR: titles.map((t) => ({ title: { contains: t } })),
+        },
+      },
     };
   }
   if (f.filingFrom || f.filingTo) {

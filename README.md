@@ -13,11 +13,14 @@ SEC Form 4 insider transaction tracker — research & screening, inspired by Ope
 
 | Area | What you get |
 |------|----------------|
-| **Feed** | Latest buys, cluster buys (multi-insider window), large sales ($100k+), penny buys |
-| **Screener** | Filters (ticker, name, type, value, delay, sector…), sort, pagination, local presets |
-| **Transaction** | Full context, price chart + trade marker, 1D/1W/1M/6M perf, marked P&L, related filings, **Watch this trade** |
-| **Insider profile** | Roles, **reported ownership** by ticker, timeline, buy/sell aggregates, win rate 1M/6M, **Watch person** |
-| **Company** | Insiders, ownership snapshot, cluster callouts, recent txs |
+| **Feed** | Buys, clusters, large sales, penny, unusual highlights, 30d flow, popular screens |
+| **Analytics** | Market overview, ticker sentiment, sector heatmap, top buyers/sellers, filings tape |
+| **Leaderboards** | Smart-money by 1M/6M win rate & avg return; largest buyers/sellers |
+| **Unusual** | Scored notable trades (size, ΔOwn, C-level, filing speed) + buying streaks |
+| **Screener** | Filters + popular screens + **CSV export** + saved presets |
+| **Transaction** | Context, price chart, 1D–6M perf, marked P&L, related filings, watch trade |
+| **Insider profile** | Roles, reported ownership, timeline, aggregates / win rates, watch person |
+| **Company** | **90d sentiment**, insiders, ownership, clusters, recent txs |
 | **Watches & alerts** | Person / ticker / single trade — in-app alerts (demo user) |
 
 ---

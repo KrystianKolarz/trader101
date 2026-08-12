@@ -2,11 +2,48 @@
 
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { TransactionTable, type TxRow } from "@/components/TransactionTable";
+import { ExportCsvButton } from "@/components/ExportCsvButton";
+import { POPULAR_SCREENS } from "@/lib/popular-screens";
 
 const PRESET_KEY = "shorly-screener-presets";
 
 type Preset = { name: string; query: string };
+
+type Filters = {
+  tickers: string;
+  insider: string;
+  types: string;
+  title: string;
+  minValue: string;
+  maxValue: string;
+  maxDelay: string;
+  minDelta: string;
+  maxPrice: string;
+  sector: string;
+  sort: string;
+  order: string;
+  noDeriv: boolean;
+};
+
+function filtersFromParams(sp: URLSearchParams): Filters {
+  return {
+    tickers: sp.get("tickers") || "",
+    insider: sp.get("insider") || "",
+    types: sp.get("types") || "",
+    title: sp.get("title") || "",
+    minValue: sp.get("minValue") || "",
+    maxValue: sp.get("maxValue") || "",
+    maxDelay: sp.get("maxDelay") || "",
+    minDelta: sp.get("minDelta") || "",
+    maxPrice: sp.get("maxPrice") || "",
+    sector: sp.get("sector") || "",
+    sort: sp.get("sort") || "filingDate",
+    order: sp.get("order") || "desc",
+    noDeriv: sp.get("noDeriv") === "1",
+  };
+}
 
 export default function ScreenerPage() {
   const sp = useSearchParams();
@@ -17,20 +54,7 @@ export default function ScreenerPage() {
   const [page, setPage] = useState(1);
   const [presets, setPresets] = useState<Preset[]>([]);
   const [presetName, setPresetName] = useState("");
-
-  const [filters, setFilters] = useState({
-    tickers: sp.get("tickers") || "",
-    insider: sp.get("insider") || "",
-    types: sp.get("types") || "",
-    title: sp.get("title") || "",
-    minValue: sp.get("minValue") || "",
-    maxValue: sp.get("maxValue") || "",
-    maxDelay: sp.get("maxDelay") || "",
-    sector: sp.get("sector") || "",
-    sort: sp.get("sort") || "filingDate",
-    order: sp.get("order") || "desc",
-    noDeriv: sp.get("noDeriv") === "1",
-  });
+  const [filters, setFilters] = useState<Filters>(() => filtersFromParams(sp));
 
   useEffect(() => {
     try {
@@ -51,6 +75,8 @@ export default function ScreenerPage() {
       if (f.minValue) q.set("minValue", f.minValue);
       if (f.maxValue) q.set("maxValue", f.maxValue);
       if (f.maxDelay) q.set("maxDelay", f.maxDelay);
+      if (f.minDelta) q.set("minDelta", f.minDelta);
+      if (f.maxPrice) q.set("maxPrice", f.maxPrice);
       if (f.sector) q.set("sector", f.sector);
       if (f.noDeriv) q.set("noDeriv", "1");
       q.set("sort", f.sort);
@@ -79,27 +105,24 @@ export default function ScreenerPage() {
   function savePreset() {
     if (!presetName.trim()) return;
     const q = window.location.search.slice(1);
-    const next = [...presets.filter((p) => p.name !== presetName), { name: presetName, query: q }];
+    const next = [
+      ...presets.filter((p) => p.name !== presetName),
+      { name: presetName, query: q },
+    ];
     setPresets(next);
     localStorage.setItem(PRESET_KEY, JSON.stringify(next));
     setPresetName("");
   }
 
   function applyPreset(p: Preset) {
-    const params = new URLSearchParams(p.query);
-    const next = {
-      tickers: params.get("tickers") || "",
-      insider: params.get("insider") || "",
-      types: params.get("types") || "",
-      title: params.get("title") || "",
-      minValue: params.get("minValue") || "",
-      maxValue: params.get("maxValue") || "",
-      maxDelay: params.get("maxDelay") || "",
-      sector: params.get("sector") || "",
-      sort: params.get("sort") || "filingDate",
-      order: params.get("order") || "desc",
-      noDeriv: params.get("noDeriv") === "1",
-    };
+    const next = filtersFromParams(new URLSearchParams(p.query));
+    setFilters(next);
+    load(1, next);
+  }
+
+  function applyPopular(href: string) {
+    const q = href.split("?")[1] || "";
+    const next = filtersFromParams(new URLSearchParams(q));
     setFilters(next);
     load(1, next);
   }
@@ -111,8 +134,26 @@ export default function ScreenerPage() {
       <div className="mb-5">
         <h1 className="text-2xl font-semibold tracking-tight">Screener</h1>
         <p className="text-sm text-[var(--text-muted)] mt-1">
-          Filter Form 4 lines by ticker, person, type, value, delay, and more.
+          Filter Form 4 lines like OpenInsider — plus CSV export and popular
+          screens.
         </p>
+      </div>
+
+      <div className="mb-4 flex flex-wrap gap-2">
+        {POPULAR_SCREENS.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            className="btn text-xs"
+            title={s.description}
+            onClick={() => applyPopular(s.href)}
+          >
+            {s.name}
+          </button>
+        ))}
+        <Link href="/analytics" className="btn text-xs">
+          Analytics hub →
+        </Link>
       </div>
 
       <div className="panel p-4 mb-4 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
@@ -121,10 +162,12 @@ export default function ScreenerPage() {
             ["tickers", "Tickers (comma)", "AAPL,META"],
             ["insider", "Insider name", "Cook"],
             ["types", "Trade types", "P,S"],
-            ["title", "Title contains", "CEO"],
+            ["title", "Title (CEO,CFO…)", "CEO,CFO"],
             ["minValue", "Min value $", "100000"],
             ["maxValue", "Max value $", ""],
             ["maxDelay", "Max filing delay (d)", "2"],
+            ["minDelta", "Min Δ Own %", "10"],
+            ["maxPrice", "Max price $", "5"],
             ["sector", "Sector", "Technology"],
           ] as const
         ).map(([key, label, ph]) => (
@@ -174,10 +217,11 @@ export default function ScreenerPage() {
             Exclude derivatives
           </label>
         </div>
-        <div className="flex items-end gap-2 col-span-2 md:col-span-4 lg:col-span-6">
+        <div className="flex items-end gap-2 flex-wrap col-span-2 md:col-span-4 lg:col-span-6">
           <button type="button" className="btn btn-primary" onClick={() => load(1)}>
             Apply filters
           </button>
+          <ExportCsvButton rows={rows} />
           <input
             className="input max-w-[180px]"
             placeholder="Preset name"

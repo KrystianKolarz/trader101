@@ -2,13 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Radar, Search, UserRoundSearch, Eye } from "lucide-react";
+import { Bell, Radar, Search, UserRoundSearch, Eye, ChartColumn, Trophy, Zap } from "lucide-react";
 import { cn } from "@/lib/format";
 import { useEffect, useState } from "react";
 
 const links = [
   { href: "/", label: "Feed", icon: Radar },
+  { href: "/analytics", label: "Analytics", icon: ChartColumn },
   { href: "/screener", label: "Screener", icon: Search },
+  { href: "/unusual", label: "Unusual", icon: Zap },
+  { href: "/leaderboards", label: "Leaders", icon: Trophy },
   { href: "/insiders", label: "Insiders", icon: UserRoundSearch },
   { href: "/watches", label: "Watches", icon: Eye },
 ];
