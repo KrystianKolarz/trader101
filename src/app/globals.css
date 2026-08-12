@@ -1,0 +1,237 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #0b0f14;
+  --bg-elevated: #121821;
+  --bg-row: #0e141c;
+  --bg-row-hover: #162030;
+  --border: #1e2a3a;
+  --border-strong: #2a3b52;
+  --text: #e8eef6;
+  --text-muted: #8b9bb0;
+  --text-dim: #5c6b7e;
+  --accent: #3d9cf0;
+  --buy: #22c55e;
+  --buy-dim: rgba(34, 197, 94, 0.12);
+  --sell: #ef4444;
+  --sell-dim: rgba(239, 68, 68, 0.12);
+  --warn: #f59e0b;
+  --header: #0a1018;
+}
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --font-sans: var(--font-ibm-plex);
+  --font-mono: var(--font-jetbrains);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--font-ibm-plex), ui-sans-serif, system-ui, sans-serif;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(61, 156, 240, 0.08), transparent),
+    linear-gradient(180deg, #0b0f14 0%, #0a0e13 100%);
+  background-attachment: fixed;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+::selection {
+  background: rgba(61, 156, 240, 0.35);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+}
+
+.buy {
+  color: var(--buy);
+}
+.sell {
+  color: var(--sell);
+}
+.muted {
+  color: var(--text-muted);
+}
+
+.panel {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #121821 25%, #1a2433 50%, #121821 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s ease-in-out infinite;
+  border-radius: 4px;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-up {
+  animation: fade-up 0.35s ease-out both;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.data-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--header);
+  color: var(--text-muted);
+  font-weight: 500;
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-strong);
+  white-space: nowrap;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.data-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.data-table tbody tr {
+  background: var(--bg-row);
+  transition: background 0.12s ease;
+}
+
+.data-table tbody tr:hover {
+  background: var(--bg-row-hover);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.btn:hover {
+  border-color: var(--accent);
+  background: #162536;
+}
+
+.btn-primary {
+  background: #1a4a7a;
+  border-color: #2a6aad;
+}
+
+.btn-primary:hover {
+  background: #215c96;
+}
+
+.btn-buy {
+  background: var(--buy-dim);
+  border-color: rgba(34, 197, 94, 0.4);
+  color: var(--buy);
+}
+
+.input {
+  background: #0a1018;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 7px 10px;
+  font-size: 13px;
+  outline: none;
+  width: 100%;
+}
+
+.input:focus {
+  border-color: var(--accent);
+}
+
+.label {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+  display: block;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: var(--font-jetbrains), monospace;
+}
+
+.badge-buy {
+  background: var(--buy-dim);
+  color: var(--buy);
+}
+
+.badge-sell {
+  background: var(--sell-dim);
+  color: var(--sell);
+}
+
+.badge-neutral {
+  background: rgba(139, 155, 176, 0.12);
+  color: var(--text-muted);
+}
+
+.disclaimer {
+  font-size: 11px;
+  color: var(--text-dim);
+  line-height: 1.45;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  margin-top: 24px;
+}
