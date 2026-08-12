@@ -1,0 +1,221 @@
+// Shorly Insider — SEC Form 4 research & tracking
+// SQLite for local MVP; switch provider to postgresql for production.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Company {
+  id        String   @id @default(cuid())
+  ticker    String   @unique
+  name      String
+  cik       String?  @unique
+  sector    String?
+  industry  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  transactions Transaction[]
+  roles        InsiderRole[]
+  priceBars    PriceBar[]
+  watches      Watch[]
+}
+
+model Insider {
+  id            String   @id @default(cuid())
+  canonicalName String
+  /// JSON array of name variants for fuzzy / dedup matching
+  aliasesJson   String   @default("[]")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  roles        InsiderRole[]
+  transactions Transaction[]
+  filings      Filing[]
+  watches      Watch[]
+
+  @@index([canonicalName])
+}
+
+model InsiderRole {
+  id                  String    @id @default(cuid())
+  insiderId           String
+  companyId           String
+  title               String
+  isDirector          Boolean   @default(false)
+  isOfficer           Boolean   @default(false)
+  isTenPercentOwner   Boolean   @default(false)
+  isOther             Boolean   @default(false)
+  fromDate            DateTime?
+  toDate              DateTime?
+  createdAt           DateTime  @default(now())
+
+  insider Insider @relation(fields: [insiderId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([insiderId, companyId])
+  @@index([insiderId])
+  @@index([companyId])
+}
+
+model Filing {
+  id              String    @id @default(cuid())
+  accessionNo     String    @unique
+  formType        String    @default("4")
+  filedAt         DateTime
+  acceptedAt      DateTime?
+  url             String
+  xmlUrl          String?
+  isAmendment     Boolean   @default(false)
+  amendsAccession String?
+  reportingCik    String?
+  issuerCik       String?
+  insiderId       String?
+  rawHash         String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  insider      Insider?      @relation(fields: [insiderId], references: [id])
+  transactions Transaction[]
+
+  @@index([filedAt])
+  @@index([insiderId])
+}
+
+model Transaction {
+  id              String   @id @default(cuid())
+  /// Stable hash: accessionNo + line index + type + date + shares
+  transactionHash String   @unique
+  filingId        String
+  insiderId       String
+  companyId       String
+  ticker          String
+  tradeDate       DateTime
+  filingDate      DateTime
+  filingDelayDays Int
+  tradeType       String
+  /// Human-readable: Purchase, Sale, Sale+OE, Award, Gift, …
+  tradeTypeLabel  String
+  price           Float?
+  qty             Float
+  value           Float?
+  ownedAfter      Float?
+  ownedBefore     Float?
+  deltaOwnPct     Float?
+  isDerivative    Boolean  @default(false)
+  isAmended       Boolean  @default(false)
+  isMultiDay      Boolean  @default(false)
+  hasError        Boolean  @default(false)
+  securityTitle   String?
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  filing  Filing  @relation(fields: [filingId], references: [id], onDelete: Cascade)
+  insider Insider @relation(fields: [insiderId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  watches Watch[]
+
+  /// Cached price performance snapshots (JSON): { "1D": pct, "1W": pct, … }
+  perfJson String?
+
+  @@index([filingDate])
+  @@index([tradeDate])
+  @@index([ticker])
+  @@index([tradeType])
+  @@index([value])
+  @@index([insiderId])
+  @@index([companyId])
+}
+
+model PriceBar {
+  id        String   @id @default(cuid())
+  companyId String
+  ticker    String
+  date      DateTime
+  open      Float?
+  high      Float?
+  low       Float?
+  close     Float
+  volume    Float?
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([ticker, date])
+  @@index([ticker, date])
+  @@index([companyId])
+}
+
+/// Demo user for MVP watches (no full auth provider yet)
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  createdAt DateTime @default(now())
+
+  watches Watch[]
+  alerts  Alert[]
+}
+
+model Watch {
+  id            String   @id @default(cuid())
+  userId        String
+  /// person | ticker | transaction
+  type          String
+  insiderId     String?
+  companyId     String?
+  transactionId String?
+  /// JSON rules: { minBuyValue?, clusterBuy?, maxFilingDelayDays?, priceMovePct?, afterDays? }
+  rulesJson     String   @default("{}")
+  label         String?
+  createdAt     DateTime @default(now())
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  insider     Insider?     @relation(fields: [insiderId], references: [id], onDelete: Cascade)
+  company     Company?     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  transaction Transaction? @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  alerts      Alert[]
+
+  @@index([userId])
+  @@index([type])
+}
+
+model Alert {
+  id          String    @id @default(cuid())
+  userId      String
+  watchId     String?
+  title       String
+  body        String
+  payloadJson String    @default("{}")
+  createdAt   DateTime  @default(now())
+  readAt      DateTime?
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  watch Watch? @relation(fields: [watchId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([readAt])
+}
+
+model SearchPreset {
+  id          String   @id @default(cuid())
+  userId      String?
+  name        String
+  filtersJson String
+  createdAt   DateTime @default(now())
+}
+
+model SyncRun {
+  id          String    @id @default(cuid())
+  startedAt   DateTime  @default(now())
+  finishedAt  DateTime?
+  status      String    @default("running")
+  filingsSeen Int       @default(0)
+  txUpserted  Int       @default(0)
+  error       String?
+}
